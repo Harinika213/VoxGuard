@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+voxguard.db
+voxguard.db-wal
+voxguard.db-shm
+audit_records/
+*.log

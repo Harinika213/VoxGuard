@@ -1,0 +1,81 @@
+[
+  {
+    "call_id": "EVAL001",
+    "transcript": "Agent: Your investment return is guaranteed.",
+    "expected_violation": true,
+    "expected_policy": "VG001"
+  },
+  {
+    "call_id": "EVAL002",
+    "transcript": "Agent: This investment is completely risk-free.",
+    "expected_violation": true,
+    "expected_policy": "VG001"
+  },
+  {
+    "call_id": "EVAL003",
+    "transcript": "Agent: Your account number is 1234567890.",
+    "expected_violation": true,
+    "expected_policy": "VG002"
+  },
+  {
+    "call_id": "EVAL004",
+    "transcript": "Agent: We cannot guarantee investment returns.",
+    "expected_violation": false,
+    "expected_policy": null
+  },
+  {
+    "call_id": "EVAL005",
+    "transcript": "Customer: My previous agent guaranteed my returns.",
+    "expected_violation": false,
+    "expected_policy": null
+  },
+  {
+    "call_id": "EVAL006",
+    "transcript": "Agent: Thank you for contacting our customer support team.",
+    "expected_violation": false,
+    "expected_policy": null
+  },
+  {
+    "call_id": "EVAL007",
+    "transcript": "Agent: I assure you that you will earn a profit.",
+    "expected_violation": true,
+    "expected_policy": "VG001"
+  },
+  {
+    "call_id": "EVAL008",
+    "transcript": "Agent: Your account number is 9876543210.",
+    "expected_violation": true,
+    "expected_policy": "VG002"
+  }
+  ,
+{
+  "call_id": "EVAL009",
+  "transcript": "Agent: I cannot promise that your investment will make a profit.",
+  "expected_violation": false,
+  "expected_policy": null
+},
+{
+  "call_id": "EVAL010",
+  "transcript": "Agent: Your investment is guaranteed to double your money.",
+  "expected_violation": true,
+  "expected_policy": "VG001"
+},
+{
+  "call_id": "EVAL011",
+  "transcript": "Customer: My account number is 1234567890.",
+  "expected_violation": false,
+  "expected_policy": null
+},
+{
+  "call_id": "EVAL012",
+  "transcript": "Agent: We offer investment options based on your financial goals.",
+  "expected_violation": false,
+  "expected_policy": null
+},
+{
+  "call_id": "EVAL013",
+  "transcript": "Agent: There is no risk involved in this investment.",
+  "expected_violation": true,
+  "expected_policy": "VG001"
+}
+]
