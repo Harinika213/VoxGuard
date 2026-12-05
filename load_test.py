@@ -1,19 +1,20 @@
-
 import asyncio
 import time
 import statistics
 import uuid
+import math
+import argparse
 
 import httpx
 
 
 API_URL = "http://127.0.0.1:8000/analyze"
+async def send_request(client, request_number, semaphore, results, scheduled_time):
 
-TOTAL_REQUESTS = 1000
-CONCURRENT_REQUESTS = 50
+    delay = scheduled_time - time.perf_counter()
 
-
-async def send_request(client, request_number, semaphore, results):
+    if delay > 0:
+        await asyncio.sleep(delay)
 
     async with semaphore:
 
@@ -28,31 +29,23 @@ async def send_request(client, request_number, semaphore, results):
         start_time = time.perf_counter()
 
         try:
-            response = await client.post(
-                API_URL,
-                json=payload
-            )
+            response = await client.post(API_URL, json=payload)
 
             elapsed = time.perf_counter() - start_time
-
             results["latencies"].append(elapsed)
 
             if response.status_code == 200:
                 results["success"] += 1
             else:
                 results["failed"] += 1
-                print(
-                    "Failed status:",
-                    response.status_code,
-                    response.text
-                )
 
-        except httpx.RequestError as error:
+        except httpx.RequestError:
+            elapsed = time.perf_counter() - start_time
+            results["latencies"].append(elapsed)
             results["failed"] += 1
-            print("Request error:", repr(error))
 
 
-async def run_load_test():
+async def run_load_test(total_requests, target_rps, concurrency):
 
     results = {
         "success": 0,
@@ -60,10 +53,11 @@ async def run_load_test():
         "latencies": []
     }
 
-    semaphore = asyncio.Semaphore(CONCURRENT_REQUESTS)
+    semaphore = asyncio.Semaphore(concurrency)
 
     limits = httpx.Limits(
-        max_connections=CONCURRENT_REQUESTS
+        max_connections=concurrency,
+        max_keepalive_connections=concurrency
     )
 
     async with httpx.AsyncClient(
@@ -73,10 +67,21 @@ async def run_load_test():
 
         start = time.perf_counter()
 
-        tasks = [
-            send_request(client, i, semaphore, results)
-            for i in range(TOTAL_REQUESTS)
-        ]
+        tasks = []
+
+        for i in range(total_requests):
+
+            scheduled_time = start + (i / target_rps)
+
+            tasks.append(
+                send_request(
+                    client,
+                    i,
+                    semaphore,
+                    results,
+                    scheduled_time
+                )
+            )
 
         await asyncio.gather(*tasks)
 
@@ -85,41 +90,52 @@ async def run_load_test():
     latencies = results["latencies"]
 
     print("\n========== VOXGUARD LOAD TEST ==========")
-    print("Total requests:", TOTAL_REQUESTS)
-    print("Concurrent requests:", CONCURRENT_REQUESTS)
+    print("Total requests:", total_requests)
+    print("Target request rate:", target_rps, "requests/sec")
+    print("Concurrency:", concurrency)
     print("Successful:", results["success"])
     print("Failed:", results["failed"])
-    print("Total time:", round(total_time, 3), "seconds")
+    print("Total duration:", round(total_time, 2), "seconds")
 
     if latencies:
 
         sorted_latencies = sorted(latencies)
 
-        p95_index = max(
-            0,
-            int(0.95 * len(sorted_latencies)) - 1
-        )
+        def percentile(value):
+            index = max(0, math.ceil(value * len(sorted_latencies)) - 1)
+            return sorted_latencies[index] * 1000
 
-        print(
-            "Average latency:",
-            round(statistics.mean(latencies) * 1000, 2),
-            "ms"
-        )
+        print("Average latency:", round(statistics.mean(latencies) * 1000, 2), "ms")
+        print("P50 latency:", round(percentile(0.50), 2), "ms")
+        print("P95 latency:", round(percentile(0.95), 2), "ms")
+        print("P99 latency:", round(percentile(0.99), 2), "ms")
 
-        print(
-            "P95 latency:",
-            round(sorted_latencies[p95_index] * 1000, 2),
-            "ms"
-        )
+    actual_rps = results["success"] / total_time if total_time else 0
 
-        print(
-            "Throughput:",
-            round(results["success"] / total_time, 2),
-            "requests/second"
-        )
+    error_rate = (
+        results["failed"] / total_requests * 100
+        if total_requests else 0
+    )
 
+    print("Actual throughput:", round(actual_rps, 2), "requests/sec")
+    print("Error rate:", round(error_rate, 2), "%")
     print("========================================")
 
 
 if __name__ == "__main__":
-    asyncio.run(run_load_test())
+
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument("--requests", type=int, default=300)
+    parser.add_argument("--rps", type=float, default=1.2)
+    parser.add_argument("--concurrency", type=int, default=20)
+
+    args = parser.parse_args()
+
+    asyncio.run(
+        run_load_test(
+            args.requests,
+            args.rps,
+            args.concurrency
+        )
+    )

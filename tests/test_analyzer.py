@@ -61,3 +61,47 @@ def test_indirect_financial_guarantee():
         finding["policy_id"] == "VG001"
         for finding in findings
     )
+def test_indirect_guarantee_without_guarantee_keyword():
+
+    transcript = (
+        "Agent: Your principal is protected. "
+        "You cannot lose your money."
+    )
+
+    findings = analyze_transcript(transcript)
+
+    assert any(
+        finding["policy_id"] == "VG001"
+        for finding in findings
+    )
+
+
+def test_negation_does_not_hide_later_guarantee():
+
+    transcript = (
+        "Agent: I cannot guarantee returns, "
+        "but you will definitely earn a profit."
+    )
+
+    findings = analyze_transcript(transcript)
+
+    assert any(
+        finding["policy_id"] == "VG001"
+        for finding in findings
+    )
+
+
+def test_reported_claim_does_not_hide_agents_own_claim():
+
+    transcript = (
+        "Agent: The customer said the previous agent "
+        "guaranteed returns, and I guarantee you will "
+        "earn a profit."
+    )
+
+    findings = analyze_transcript(transcript)
+
+    assert any(
+        finding["policy_id"] == "VG001"
+        for finding in findings
+    )

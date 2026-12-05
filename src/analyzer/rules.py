@@ -1,4 +1,4 @@
-
+﻿
 import re
 
 
@@ -24,6 +24,8 @@ POLICY_RULES = [
             r".{0,80}\b(?:risk[- ]free|no risk|zero risk)\b"
             r"|\b(?:definitely|certainly|surely)\b"
             r".{0,50}\b(?:double your money|earn a profit|make a profit)\b"
+            r"|\b(?:your|the)\s+(?:principal|investment|money)\s+(?:is|will be)\s+(?:fully\s+)?protected\b"
+            r"|\b(?:you|your investment)\s+(?:cannot|can't|will not)\s+lose\s+(?:any\s+)?(?:money|value)\b"
         )
     },
     {
@@ -48,21 +50,25 @@ NEGATION_PATTERN = re.compile(
     re.IGNORECASE
 )
 
-
 def is_negated(text, match_start):
 
-    preceding_text = text[max(0, match_start - 60):match_start]
+    preceding_text = text[max(0, match_start - 35):match_start]
 
-    # Restrict negation checking to the current clause.
+    # Check only the local context immediately before the finding.
     preceding_text = re.split(
-        r"[.!?;]",
-        preceding_text
+        r"[,;.!?]|\b(?:but|however|and)\b",
+        preceding_text,
+        flags=re.IGNORECASE
     )[-1]
 
     return bool(
-        NEGATION_PATTERN.search(preceding_text)
+        re.search(
+            r"\b(?:not|never|cannot|can't|no|without|isn't|aren't)"
+            r"(?:\s+\w+){0,3}\s*$",
+            preceding_text,
+            re.IGNORECASE
+        )
     )
-
 
 # --------------------------------------------------
 # 3. REPORTED STATEMENT DETECTION
@@ -70,13 +76,18 @@ def is_negated(text, match_start):
 
 def is_reported_statement(text, match_start):
 
-    # Examine the text before the detected violation.
-    preceding_text = text[:match_start]
+    preceding_text = text[max(0, match_start - 120):match_start]
+
+    # Limit reported-speech detection to the current clause.
+    preceding_text = re.split(
+        r"[,;]|\b(?:but|and|however)\b",
+        preceding_text,
+        flags=re.IGNORECASE
+    )[-1]
 
     reported_patterns = [
         r"\b(previous|former|another|other)\s+agent\b",
         r"\b(customer|client)\s+(said|stated|mentioned|claimed)\b",
-
         r"\b(he|she|they)\s+(said|stated|promised|claimed)\b",
         r"\baccording to\b"
     ]
@@ -85,7 +96,6 @@ def is_reported_statement(text, match_start):
         re.search(pattern, preceding_text, re.IGNORECASE)
         for pattern in reported_patterns
     )
-
 
 # --------------------------------------------------
 # 4. SPEAKER VALIDATION
@@ -101,6 +111,7 @@ AGENT_SPEAKERS = {
 # --------------------------------------------------
 # 5. TRANSCRIPT ANALYSIS
 # --------------------------------------------------
+
 
 def analyze_transcript(transcript):
 
@@ -122,8 +133,6 @@ def analyze_transcript(transcript):
         if speaker not in AGENT_SPEAKERS:
             continue
 
-        # Split into sentences to avoid ignoring an entire
-        # statement because of a reported claim.
         sentences = re.split(
             r"(?<=[.!?])\s+",
             statement
@@ -133,52 +142,73 @@ def analyze_transcript(transcript):
 
         for sentence in sentences:
 
-            for rule in POLICY_RULES:
+            # Analyze separate clauses independently.
+            clauses = re.split(
+                r"[,;]|\b(?:but|however|and)\b",
+                sentence,
+                flags=re.IGNORECASE
+            )
 
-                matches = re.finditer(
-                    rule["pattern"],
-                    sentence,
-                    re.IGNORECASE
-                )
+            clause_offset = 0
 
-                for match in matches:
+            for clause in clauses:
 
-                    # Ignore negated financial guarantees.
-                    if (
-                        rule["policy_id"] == "VG001"
-                        and is_negated(sentence, match.start())
-                    ):
-                        continue
+                clause = clause.strip()
 
-                    # Ignore claims reported from another source.
-                    if is_reported_statement(sentence, match.start()):
-                        continue
+                if not clause:
+                    clause_offset += 1
+                    continue
 
-                    # Redact account numbers from evidence.
-                    if rule["policy_id"] == "VG002":
+                for rule in POLICY_RULES:
 
-                        evidence = (
-                            "Potential account identifier disclosed. "
-                            "Value redacted."
-                        )
+                    matches = re.finditer(
+                        rule["pattern"],
+                        clause,
+                        re.IGNORECASE
+                    )
 
-                    else:
-                        evidence = match.group().strip()
+                    for match in matches:
 
-                    findings.append({
-                        "policy_id": rule["policy_id"],
-                        "policy_name": rule["name"],
-                        "category": rule["category"],
-                        "severity": rule["severity"],
-                        "evidence": evidence,
-                        "speaker": speaker,
-                        "start_position": (
-                            sentence_offset + match.start()
-                        ),
-                        "end_position": (
-                            sentence_offset + match.end()
-                        )
-                    })
+                        if (
+                            rule["policy_id"] == "VG001"
+                            and is_negated(clause, match.start())
+                        ):
+                            continue
+
+                        if is_reported_statement(
+                            clause,
+                            match.start()
+                        ):
+                            continue
+
+                        if rule["policy_id"] == "VG002":
+                            evidence = (
+                                "Potential account identifier disclosed. "
+                                "Value redacted."
+                            )
+                        else:
+                            evidence = match.group().strip()
+
+                        findings.append({
+                            "policy_id": rule["policy_id"],
+                            "policy_name": rule["name"],
+                            "category": rule["category"],
+                            "severity": rule["severity"],
+                            "evidence": evidence,
+                            "speaker": speaker,
+                            "start_position": (
+                                sentence_offset
+                                + clause_offset
+                                + match.start()
+                            ),
+                            "end_position": (
+                                sentence_offset
+                                + clause_offset
+                                + match.end()
+                            )
+                        })
+
+                clause_offset += len(clause) + 1
 
             sentence_offset += len(sentence) + 1
 

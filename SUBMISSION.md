@@ -51,22 +51,22 @@ Automated tests cover policy detection, contextual cases, duplicate submissions,
 
 6. Empirical Benchmarks & Performance Metrics
 
-The policy evaluation dataset contains 13 samples.
+VoxGuard was evaluated using a paced HTTP load-testing script against its locally running FastAPI endpoint. Three request-rate scenarios were tested: average load, 5× peak load and 10× peak load.
 
-- VG001: 5 true positives, 0 false positives, 0 false negatives.
-- VG002: 2 true positives, 0 false positives, 0 false negatives.
-- Wrong policy predictions: 0.
+| Metric     |     Average Load   | 5× Peak | 10× Peak |
 
-A local API load test processed 1,000 requests with 50 concurrent clients.
+| Requests   |       300          | 600     | 1,200 |
+| Target RPS |       1.2          | 5.8     | 11.6 |
+| Actual Throughput | 1.20        | 5.81    | 11.61 |
+| Average Latency   | 40.69 ms    | 39.28 ms | 28.03 ms |
+| P50 Latency       | 38.69 ms    | 38.73 ms | 26.79 ms |
+| P95 Latency       | 62.29 ms    | 54.76 ms | 37.10 ms |
+| P99 Latency       | 84.98 ms    | 69.72 ms | 69.42 ms |
+| Error Rate        | 0%          | 0%       | 0% |
 
-- Successful requests: 1,000
-- Failed requests: 0
-- Total duration: 20.592 seconds
-- Average latency: 986.2 ms
-- P95 latency: 2,869.25 ms
-- Throughput: 48.56 requests/second
+All 2,100 requests completed successfully across the three tests. The measurements were collected in a local development environment using the FastAPI service and SQLite storage.
 
-These are prototype measurements from a local Windows environment, not production capacity guarantees. The evaluation dataset is small and hand-crafted; its metrics should not be interpreted as real-world accuracy.
+These results indicate that the prototype sustained the tested request rates without observed request failures. However, the tests were short-duration local experiments and do not establish production-scale capacity, distributed deployment performance or sustained 100,000-call daily operation.
 
 7. Trade-Off Analysis & Scalability Limits
 
