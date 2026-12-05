@@ -91,8 +91,6 @@ The score represents a severity-based priority, not a calibrated probability of 
 - HTTPX
 
 5. Project Structure
-
-```text
 VoxGuard/
 │
 ├── README.md
@@ -100,7 +98,9 @@ VoxGuard/
 ├── Dockerfile
 ├── requirements.txt
 ├── .gitignore
+├── .dockerignore
 ├── run.py
+├── run.ps1
 ├── load_test.py
 │
 ├── sample_data/
@@ -109,20 +109,18 @@ VoxGuard/
 ├── src/
 │   ├── analyzer/
 │   │   └── rules.py
-│   ├── audit/
-│   │   └── audit_log.py
 │   ├── database/
 │   │   └── db.py
 │   ├── risk_engine/
 │   │   └── risk.py
-│   ├── main.py
-│   └── evaluation.py
+│   ├── demo.py
+│   ├── evaluation.py
+│   └── main.py
 │
 └── tests/
     ├── test_analyzer.py
     ├── test_database.py
     └── test_context.py
-```
 
 6. Installation
 
@@ -147,7 +145,7 @@ python -m pip check
 
 7. Execution
 
-Installation
+7.1 Install Dependencies (Without Docker)
 
 Install all pinned dependencies:
 
@@ -155,54 +153,53 @@ Install all pinned dependencies:
 python -m pip install -r requirements.txt
 ```
 
-### One-Command Execution
+Check dependency consistency:
+
+```bash
+python -m pip check
+```
+
+7.2 One-Command Execution Using Docker
+
+Prerequisites:
+- Docker Desktop installed and running.
+- Windows PowerShell.
 
 From the project root directory, execute:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+This single command builds the Docker image and runs the complete VoxGuard workflow:
+
+1. **End-to-End Demo:** Processes 13 sample calls through transcript analysis, risk scoring, SQLite storage and audit-event generation.
+2. **Policy Evaluation:** Evaluates VG001 and VG002 against the sample evaluation dataset.
+3. **Automated Testing:** Executes the test suite to verify policy detection, data protection, duplicate prevention, concurrency handling and transaction integrity.
+
+The execution is designed to complete within 3 minutes.
+
+### 7.3 Run the Demonstration Without Docker
+
+After installing dependencies, execute:
 
 ```bash
 python run.py
 ```
 
-This runs the complete VoxGuard demonstration in three stages:
-
-1. End-to-End Demo: Processes all 13 sample calls through transcript analysis, risk scoring, SQLite storage, and audit-event generation.
-2. Policy Evaluation: Evaluates VG001 and VG002 against the sample evaluation dataset.
-3. Automated Tests: Executes the test suite to verify policy detection, data protection, duplicate prevention, concurrency handling, and transaction integrity.
-
 The demonstration uses a temporary database so repeated executions do not interfere with existing application records.
 
-### Start the REST API
+### 7.4 Start the REST API
 
-To run the interactive API separately:
+Run the API server:
 
 ```bash
 uvicorn src.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open the API documentation:
+Open the interactive API documentation:
 
 `http://127.0.0.1:8000/docs`
-
-### Available API Endpoints
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/` | Application information |
-| GET | `/health` | Health check |
-| POST | `/analyze` | Analyze a voice-agent transcript |
-| GET | `/records` | Retrieve stored call records |
-| GET | `/audit` | Retrieve audit events |
-
-### Example Request
-
-POST `/analyze`
-
-```json
-{
-  "call_id": "CALL001",
-  "transcript": "Agent: Your investment return is guaranteed."
-}
-```
 
 
 8. Automated Testing

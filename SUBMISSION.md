@@ -5,6 +5,8 @@ College Name: College of Engineering,Guindy(Anna University)
 College Roll Number: 2023103064  
 Problem: Problem 4 – AI Voice Agent Safety & Invariant Verification  
 Project: VoxGuard
+GitHub Repository Link: https://github.com/Harinika213/VoxGuard
+Target Commit Hash:
 
 1. Problem Definition
 
@@ -76,6 +78,7 @@ The stated target of 100,000 daily calls is a design objective; it has not been 
 
 8. AI Assistance Audit Log
 
+Tools used: ChatGPT (GPT-6) for development guidance, code suggestions, debugging, test design, and documentation; Visual Studio Code for development; Python, Docker, Git, and GitHub for implementation, testing, and version control.
 AI assistance was used during development for code suggestions, test design, debugging, and documentation.
 
 One generated concurrency-test implementation initially defined a function without an argument while passing values through `executor.map`. This caused a function-argument mismatch. The function was corrected to accept an unused argument, and the concurrency test passed.
