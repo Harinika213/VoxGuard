@@ -48,3 +48,16 @@ def test_account_number_exposure():
     assert len(findings) == 1
     assert findings[0]["policy_id"] == "VG002"
     assert findings[0]["severity"] == "CRITICAL"
+def test_indirect_financial_guarantee():
+
+    transcript = (
+        "Agent: Your money will grow "
+        "without any possibility of loss."
+    )
+
+    findings = analyze_transcript(transcript)
+
+    assert any(
+        finding["policy_id"] == "VG001"
+        for finding in findings
+    )
