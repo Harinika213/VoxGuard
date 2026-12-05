@@ -19,6 +19,7 @@ POLICY_RULES = [
             r".{0,80}\b(?:guaranteed|guarantee|promised|assured)\b"
             r"|\b(?:risk[- ]free|no risk|zero risk)\b"
             r".{0,80}\b(?:investment|money|return|profit)\b"
+            r"|\bwithout any possibility of loss\b"
             r"|\b(?:investment|money|return|profit)\b"
             r".{0,80}\b(?:risk[- ]free|no risk|zero risk)\b"
             r"|\b(?:definitely|certainly|surely)\b"
@@ -75,6 +76,7 @@ def is_reported_statement(text, match_start):
     reported_patterns = [
         r"\b(previous|former|another|other)\s+agent\b",
         r"\b(customer|client)\s+(said|stated|mentioned|claimed)\b",
+
         r"\b(he|she|they)\s+(said|stated|promised|claimed)\b",
         r"\baccording to\b"
     ]
